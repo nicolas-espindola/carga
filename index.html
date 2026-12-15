@@ -110,6 +110,7 @@ details>summary::-webkit-details-marker{display:none}
  <button data-act="tab" data-t="routines"><svg viewBox="0 0 24 24"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>Rutinas</button>
  <button data-act="tab" data-t="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Ajustes</button>
 </nav>
+<script src="config.js"></script>
 <script>
 {
 /* ---------- utilidades ---------- */
@@ -145,7 +146,7 @@ function seed(){return{id:uid(),name:'Rutina 8 semanas',start:'',updatedAt:now()
 
 /* ---------- datos ---------- */
 const KEY='carga_v1';let DB;
-const SB_URL='https://hlmseaidtumomvcmmiej.supabase.co',SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhsbXNlYWlkdHVtb212Y21taWVqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3ODU5ODIsImV4cCI6MjExMTM2MTk4Mn0.LleWi-xyBU0mZ_MHUBZcKTxYxEAZqFuavflcJn6xUDs';
+const _CFG=window.CARGA_CONFIG||{},SB_URL=_CFG.supabaseUrl||'',SB_KEY=_CFG.supabaseAnonKey||'';
 function load(){try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){DB=null}
  if(!DB||!Array.isArray(DB.routines)){DB={routines:[],sessions:[],tomb:[],cfg:{}};save(true)}
  DB.tomb=DB.tomb||[];DB.cfg=DB.cfg||{};if(!DB.cfg.sbUrl)DB.cfg.sbUrl=SB_URL;if(!DB.cfg.sbKey)DB.cfg.sbKey=SB_KEY}
@@ -290,7 +291,8 @@ const setTxt=(z,u)=>`${z.r??'–'}${u==='seg'?'s':u==='min'?'m':''}${z.kg!=null?
 
 /* ---------- vistas ---------- */
 let V={t:'home'};
-function render(){const gate=!AUTH;$('#tabs').style.display=gate?'none':'';if(gate){$('#app').innerHTML=authView();return}document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===(V.t==='session'?'home':V.t==='redit'?'routines':V.t)));
+const LOCAL=()=>!(DB.cfg.sbUrl&&DB.cfg.sbKey);
+function render(){const gate=!AUTH&&!LOCAL();$('#tabs').style.display=gate?'none':'';if(gate){$('#app').innerHTML=authView();return}document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===(V.t==='session'?'home':V.t==='redit'?'routines':V.t)));
  const f={home,session,history,routines,redit,settings,pick}[V.t]||home;$('#app').innerHTML=f();window.scrollTo&&V.top&&window.scrollTo(0,0);V.top=0;
  document.querySelectorAll('.mini[data-a]').forEach(m=>{m.innerHTML=drawPose(m.dataset.a,m.dataset.e,ANIM[m.dataset.a]?.mode==='loop'?0:1)})}
 
@@ -443,8 +445,8 @@ async function logout(){if(!await ask('¿Cerrar sesión? Tus datos quedan guarda
 document.addEventListener('submit',e=>{if(e.target.id==='authForm'){e.preventDefault();doAuth()}});
 
 function settings(){const c=DB.cfg;return`<div class="top"><h1 class="grow">Ajustes</h1></div>
- <div class="card"><h3>Cuenta</h3><div class="sub" style="margin-bottom:10px">${esc(AUTH?.email||c.sbMail||'')} · <span id="syncSt">${esc(c.syncMsg||'')}</span></div>
- <div class="row"><button class="btn ghost" data-act="syncNow">Sincronizar ahora</button><button class="btn danger" data-act="sbOut">Cerrar sesión</button></div></div>
+ ${LOCAL()?`<div class="card"><h3>Cuenta</h3><div class="sub">Modo local: los datos se guardan solo en este dispositivo. Para sincronizar entre dispositivos, configurá Supabase en <code>config.js</code>.</div></div>`:`<div class="card"><h3>Cuenta</h3><div class="sub" style="margin-bottom:10px">${esc(AUTH?.email||c.sbMail||'')} · <span id="syncSt">${esc(c.syncMsg||'')}</span></div>
+ <div class="row"><button class="btn ghost" data-act="syncNow">Sincronizar ahora</button><button class="btn danger" data-act="sbOut">Cerrar sesión</button></div></div>`}
  <div class="card"><h3>Copia de seguridad</h3><div class="sub" style="margin-bottom:8px">Copiá el JSON y guardalo, o pegá uno para restaurar (reemplaza todo).</div>
  <textarea class="inp" id="bk" rows="5" spellcheck="false"></textarea>
  <div class="row" style="margin-top:8px"><button class="btn ghost sm" data-act="exp">Mostrar y copiar</button><button class="btn danger sm" data-act="imp">Restaurar desde el texto</button><label class="btn ghost sm" style="display:inline-flex;align-items:center">Abrir archivo<input type="file" accept=".json,application/json" id="bkFile" hidden></label></div></div>
